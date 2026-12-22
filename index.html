@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kuis Numerasi Interaktif</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui,sans-serif;background:linear-gradient(135deg,#e1f5ff,#b9dcff);color:#123456;min-height:100vh}main{max-width:760px;margin:auto;padding:24px 14px}header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px}h1,h2{line-height:1.2}h1{font-size:clamp(27px,5vw,42px)}.card{background:white;border-radius:22px;padding:clamp(18px,4vw,32px);box-shadow:0 8px 25px #164c8120;animation:appear .25s ease}button,input{font:inherit}button{cursor:pointer;border:0;border-radius:12px;background:#176bc0;color:white;padding:12px 18px;font-weight:650}button:hover{filter:brightness(.94)}button:disabled{opacity:.55;cursor:default}button:focus-visible,input:focus-visible{outline:3px solid #e5a500;outline-offset:3px}.secondary{background:#e4f2ff;color:#124c87}.danger{background:#a93232}.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}input{width:100%;padding:12px;border:1px solid #8baecb;border-radius:10px;margin:6px 0 14px}.muted{color:#48627b}.tag{display:inline-block;background:#d9edff;border-radius:20px;padding:4px 12px;font-size:14px}.options{display:grid;gap:10px;margin:16px 0}.options button{text-align:left;background:#edf7ff;color:#123456;border:1px solid #bad7ef}.options button.correct{background:#d5f5df;border-color:#25894a}.options button.wrong{background:#ffe1e1;border-color:#b83c3c}.progress{height:10px;background:#dce9f5;border-radius:20px;overflow:hidden;margin:12px 0}.bar{height:100%;background:#2277cc;transition:width .2s}.stats{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}.timer{font-weight:bold}.urgent{color:#b42318}table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:9px 4px;border-bottom:1px solid #dce9f5;overflow-wrap:anywhere}footer{text-align:center;font-size:13px;margin-top:20px;color:#48627b}[hidden]{display:none!important}@keyframes appear{from{opacity:.5;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header><strong>✦ Numerasi Interaktif</strong><button id="sound" class="secondary">🔊 Suara aktif</button></header>
+<section id="home" class="card">
+<span class="tag">SMP · Kelas VII</span>
+<h1>Assalamu’alaikum, Sahabat Matematika!</h1>
+<p>Selamat datang di Kuis Numerasi Interaktif. Uji kemampuanmu melalui 20 soal persentase, diskon, dan anggaran bazar sekolah.</p>
+<div class="actions"><button id="start">Mulai Kuis</button><button class="secondary" id="rank">Papan Peringkat</button></div>
+</section>
+<section id="identity" class="card" hidden>
+<h2>Identitas peserta</h2>
+<form id="identityForm"><label for="name">Nama peserta</label><input id="name" maxlength="50" required placeholder="Masukkan nama">
+<label for="className">Kelas</label><input id="className" maxlength="20" required placeholder="Contoh: VII A">
+<div class="actions"><button type="submit">Lanjut ke petunjuk</button><button type="button" class="secondary" data-home>Kembali</button></div></form>
+</section>
+<section id="instructions" class="card" hidden>
+<h2>Petunjuk bermain</h2>
+<ol><li>Kerjakan 20 soal dengan empat pilihan jawaban.</li><li>Setiap soal memiliki waktu 60 detik.</li><li>Jawaban benar mendapat 5 poin; salah atau waktu habis mendapat 0 poin.</li><li>Setelah menjawab, baca pembahasan lalu lanjutkan.</li><li>Soal dikelompokkan dari mudah hingga tantangan HOTS.</li></ol>
+<p>Nilai maksimal 100. Timer berhenti saat jawaban dipilih.</p>
+<div class="actions"><button id="begin">Mulai Sekarang</button><button class="secondary" id="edit">Ubah Identitas</button></div>
+</section>
+<section id="quiz" class="card" hidden>
+<div class="stats"><span id="level" class="tag"></span><span id="timer" class="timer" aria-live="off"></span></div>
+<div class="progress"><div class="bar" id="bar"></div></div>
+<div class="stats"><span id="number"></span><span id="score"></span></div>
+<h2 id="question"></h2><div id="options" class="options"></div>
+<div id="feedback" role="status" hidden></div>
+<div class="actions"><button id="next" hidden>Soal Berikutnya</button><button id="quit" class="secondary">Keluar Kuis</button></div>
+</section>
+<section id="result" class="card" hidden>
+<h2>Hasil Kuis</h2><div id="resultText"></div>
+<div class="actions"><button id="again">Main Lagi</button><button id="resultRank" class="secondary">Papan Peringkat</button><button class="secondary" data-home>Beranda</button></div>
+</section>
+<section id="leaderboard" class="card" hidden>
+<h2>Papan Peringkat</h2><p class="muted">Tersimpan di browser perangkat ini saja.</p>
+<div id="rankList"></div>
+<div class="actions"><button id="clearRank" class="danger">Hapus Peringkat</button><button class="secondary" data-home>Beranda</button></div>
+</section>
+<footer>Kuis Numerasi Interaktif · Belajar dan berlatih</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+// Format: pertanyaan, pilihan A-D, indeks jawaban benar, pembahasan.
+const bank=[
+["Harga pensil Rp5.000. Berapa harga 4 pensil?",["Rp15.000","Rp20.000","Rp25.000","Rp30.000"],1,"4 × 5.000 = 20.000."],
+["Bazar memiliki 100 gelas. Sebanyak 25% digunakan. Berapa gelas yang digunakan?",["20","25","30","40"],1,"25% × 100 = 25."],
+["Harga buku Rp20.000 mendapat diskon 10%. Berapa potongannya?",["Rp1.000","Rp2.000","Rp3.000","Rp10.000"],1,"10% × 20.000 = 2.000."],
+["Panitia memiliki Rp50.000 dan membelanjakan Rp15.000. Berapa sisanya?",["Rp25.000","Rp30.000","Rp35.000","Rp45.000"],2,"50.000 − 15.000 = 35.000."],
+["Harga tas Rp80.000 didiskon 25%. Berapa harga setelah diskon?",["Rp20.000","Rp55.000","Rp60.000","Rp65.000"],2,"Diskon 20.000, sehingga harga 60.000."],
+["Anggaran bazar Rp200.000. Konsumsi menggunakan 30%. Berapa biaya konsumsi?",["Rp30.000","Rp60.000","Rp70.000","Rp140.000"],1,"0,3 × 200.000 = 60.000."],
+["Panitia membeli 6 botol minuman seharga Rp4.000 per botol dan 4 roti seharga Rp3.000. Totalnya?",["Rp30.000","Rp32.000","Rp36.000","Rp40.000"],2,"6 × 4.000 + 4 × 3.000 = 36.000."],
+["Penjualan naik dari 40 menjadi 50 bungkus. Berapa persentase kenaikannya?",["10%","20%","25%","50%"],2,"(50 − 40) ÷ 40 × 100% = 25%."],
+["Dari anggaran Rp300.000, 40% untuk alat dan 35% untuk makanan. Berapa sisanya?",["Rp60.000","Rp75.000","Rp105.000","Rp225.000"],1,"Sisa 25% × 300.000 = 75.000."],
+["Sepatu bazar Rp120.000 didiskon 20%. Berapa harga akhirnya?",["Rp24.000","Rp90.000","Rp96.000","Rp100.000"],2,"120.000 × 80% = 96.000."],
+["Harga awal Rp100.000 mendapat diskon 20%, lalu diskon tambahan 10% dari harga setelah diskon. Harga akhir?",["Rp70.000","Rp72.000","Rp75.000","Rp80.000"],1,"100.000 × 0,8 × 0,9 = 72.000."],
+["Panitia punya Rp150.000. Paket A berisi 5 buku seharga Rp25.000; paket B berisi 8 buku seharga Rp48.000. Harga per buku paling murah?",["Paket A","Paket B","Sama","Tidak dapat dihitung"],0,"A = 5.000 per buku; B = 6.000 per buku."],
+["Pendapatan bazar Rp480.000 dan biaya Rp360.000. Persentase keuntungan terhadap biaya?",["20%","25%","33⅓%","40%"],2,"Untung 120.000 ÷ 360.000 × 100% = 33⅓%."],
+["Anggaran Rp250.000. Harga 10 kotak makanan Rp18.000 per kotak. Jika diskon total 10%, sisa anggaran?",["Rp70.000","Rp80.000","Rp88.000","Rp92.000"],2,"Biaya 180.000 × 90% = 162.000; sisa 88.000."],
+["Penjualan Senin 60, Selasa 80, Rabu 100 bungkus. Berapa persentase penjualan Rabu dari total?",["25%","33⅓%","40%","50%"],2,"100 ÷ 240 × 100% = 41⅔%. Pilihan terdekat adalah 40%."]
+];
+// Koreksi soal terakhir agar jawaban tepat.
+bank[13]=["Penjualan Senin 60, Selasa 80, Rabu 100 bungkus. Berapa persentase penjualan Rabu dari total?",["25%","33⅓%","41⅔%","50%"],2,"100 ÷ 240 × 100% = 41⅔%."];
+bank.push(
+["Anggaran Rp500.000. Pilihan alat Rp180.000, makanan Rp240.000, dekorasi Rp110.000. Agar cukup, minimal berapa pengurangan biaya?",["Rp20.000","Rp30.000","Rp40.000","Rp50.000"],1,"Total 530.000, melebihi anggaran 30.000."],
+["Bazar menjual 80 minuman seharga Rp5.000 dan 40 makanan seharga Rp8.000. Biaya total Rp540.000. Keuntungan?",["Rp140.000","Rp160.000","Rp180.000","Rp220.000"],2,"Pendapatan 400.000 + 320.000 = 720.000; untung 180.000."],
+["Toko A menawarkan barang Rp200.000 diskon 30%. Toko B menawarkan barang sama Rp180.000 diskon 20%. Mana lebih murah?",["A, selisih Rp4.000","B, selisih Rp4.000","A, selisih Rp10.000","Harga sama"],0,"A = 140.000; B = 144.000."],
+["Panitia menargetkan 120 paket. Hari pertama terjual 45% target, hari kedua 30% target. Berapa paket lagi harus dijual?",["25","30","35","40"],1,"Terjual 75% × 120 = 90; tersisa 30."],
+["Anggaran Rp600.000. Sewa Rp150.000 dan konsumsi 50% dari anggaran awal. Sisa dibagi untuk 3 kelompok sama besar. Tiap kelompok mendapat?",["Rp40.000","Rp50.000","Rp75.000","Rp100.000"],1,"Sisa 600.000 − 150.000 − 300.000 = 150.000; dibagi 3 = 50.000."],
+["Modal 100 paket masing-masing Rp6.000. Semua terjual, 80 paket seharga Rp8.000 dan sisanya diskon 25% dari harga jual. Untung total?",["Rp120.000","Rp140.000","Rp160.000","Rp180.000"],2,"Pendapatan 80 × 8.000 + 20 × 6.000 = 760.000. Modal 600.000, untung 160.000."]
+);
+const labels=["Mudah","Sedang","Sulit","Tantangan HOTS"];
+let questions=[],index=0,points=0,correct=0,wrong=0,skipped=0,locked=false,tick=null,deadline=0,started=0,player="",kelas="",audio=null,muted=false,lastSecond=60;
+function show(id){document.querySelectorAll("main section").forEach(s=>s.hidden=s.id!==id);}
+function home(){clearInterval(tick);show("home");}
+function beep(freq=600,duration=.12){if(muted)return;try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();if(audio.state==="suspended")audio.resume();let o=audio.createOscillator(),g=audio.createGain();o.frequency.value=freq;g.gain.setValueAtTime(.07,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+duration);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+duration);}catch(e){}}
+$("sound").onclick=()=>{muted=!muted;$("sound").textContent=muted?"🔇 Suara mati":"🔊 Suara aktif";if(!muted)beep();};
+document.querySelectorAll("[data-home]").forEach(b=>b.onclick=home);
+$("start").onclick=()=>show("identity");
+$("identityForm").onsubmit=e=>{e.preventDefault();player=$("name").value.trim();kelas=$("className").value.trim();if(!player||!kelas){alert("Isi nama dan kelas terlebih dahulu.");return;}show("instructions");};
+$("edit").onclick=()=>show("identity");
+function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+$("begin").onclick=()=>{questions=[...shuffle(bank.slice(0,4)),...shuffle(bank.slice(4,9)),...shuffle(bank.slice(9,14)),...shuffle(bank.slice(14,20))];index=points=correct=wrong=skipped=0;started=Date.now();show("quiz");render();};
+function render(){
+ locked=false;lastSecond=60;let q=questions[index];
+ $("level").textContent=labels[index<4?0:index<9?1:index<14?2:3];
+ $("number").textContent=`Soal ${index+1} dari 20`;$("score").textContent=`Poin: ${points}`;
+ $("bar").style.width=`${index/20*100}%`;$("question").textContent=q[0];$("options").replaceChildren();
+ q[1].forEach((v,i)=>{let b=document.createElement("button");b.textContent=`${"ABCD"[i]}. ${v}`;b.onclick=()=>answer(i);$("options").append(b);});
+ $("feedback").hidden=true;$("next").hidden=true;$("next").textContent=index===19?"Lihat Hasil":"Soal Berikutnya";
+ deadline=Date.now()+60000;$("timer").textContent="⏱ 60 detik";$("timer").classList.remove("urgent");
+ clearInterval(tick);tick=setInterval(update,200);
+}
+function update(){let sec=Math.max(0,Math.ceil((deadline-Date.now())/1000));$("timer").textContent=`⏱ ${sec} detik`;$("timer").classList.toggle("urgent",sec<=10);if(sec<=0){answer(-1);return;}if(sec<=10&&sec!==lastSecond)beep(400,.07);lastSecond=sec;}
+function answer(i){if(locked)return;if(i>=0&&Date.now()>=deadline)i=-1;locked=true;clearInterval(tick);let q=questions[index],ok=i===q[2];if(i<0)skipped++;else if(ok){correct++;points+=5;}else wrong++;
+ $("score").textContent=`Poin: ${points}`;$("bar").style.width=`${(index+1)/20*100}%`;
+ [...$("options").children].forEach((b,j)=>{b.disabled=true;if(j===q[2])b.classList.add("correct");else if(j===i)b.classList.add("wrong");});
+ $("feedback").hidden=false;$("feedback").textContent=(i<0?"Waktu habis. ":ok?"Benar! +5 poin. ":"Belum tepat. ")+`Jawaban: ${q[1][q[2]]}. ${q[3]}`;
+ $("next").hidden=false;beep(ok?800:250);
+}
+$("next").onclick=()=>{if(!locked)return;if(index===19){finish();return;}index++;render();};
+$("quit").onclick=()=>{if(confirm("Keluar dari kuis? Progres saat ini tidak disimpan."))home();};
+const key="numerasiRankingV1";
+function readRank(){try{let a=JSON.parse(localStorage.getItem(key)||"[]");return Array.isArray(a)?a:[];}catch(e){return [];}}
+function saveRank(a){try{localStorage.setItem(key,JSON.stringify(a));return true;}catch(e){return false;}}
+function finish(){clearInterval(tick);let seconds=Math.round((Date.now()-started)/1000);let a=readRank();a.push({name:player,kelas,points,seconds});let saved=saveRank(a);
+ $("resultText").replaceChildren();let p=document.createElement("p");p.textContent=`${player} (${kelas}) — Nilai: ${points}/100`;let s=document.createElement("p");s.textContent=`Benar: ${correct} · Salah: ${wrong} · Tidak terjawab: ${skipped}`;let t=document.createElement("p");t.textContent=`Waktu total: ${seconds} detik. ${saved?"Hasil tersimpan di perangkat ini.":"Penyimpanan browser tidak tersedia."}`;$("resultText").append(p,s,t);show("result");beep(950,.3);}
+$("again").onclick=()=>show("identity");
+function rankings(){let a=readRank().sort((a,b)=>b.points-a.points||a.seconds-b.seconds);let root=$("rankList");root.replaceChildren();if(!a.length){root.textContent="Belum ada hasil kuis.";return;}let table=document.createElement("table"),head=document.createElement("tr");["No.","Nama / Kelas","Nilai","Waktu"].forEach(x=>{let th=document.createElement("th");th.textContent=x;head.append(th);});table.append(head);a.forEach((r,i)=>{let tr=document.createElement("tr");[i+1,`${r.name} / ${r.kelas}`,r.points,`${r.seconds} dtk`].forEach(v=>{let td=document.createElement("td");td.textContent=v;tr.append(td);});table.append(tr);});root.append(table);}
+function openRank(){rankings();show("leaderboard");}
+$("rank").onclick=openRank;$("resultRank").onclick=openRank;
+$("clearRank").onclick=()=>{if(confirm("Hapus seluruh peringkat di perangkat ini?")){if(!saveRank([]))alert("Penyimpanan tidak tersedia.");rankings();}};
+window.addEventListener("beforeunload",e=>{if(!$("quiz").hidden){e.preventDefault();e.returnValue="";}});
+</script>
+</body>
+</html>
